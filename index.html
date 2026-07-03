@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <title>MONTO</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💸</text></svg>" />
+</head>
+<body>
+
+  <!-- Vista: Login -->
+  <section id="view-login" class="view">
+    <div class="login-box">
+      <div class="logo">💸</div>
+      <h1>MONTO</h1>
+      <p class="subtitle">Tu cuenta de gastos, simple.</p>
+      <button id="btn-login" class="btn btn-google">
+        <span class="g-icon">G</span> Ingresar con Google
+      </button>
+      <p id="login-error" class="error hidden"></p>
+    </div>
+  </section>
+
+  <!-- Vista: Lista de cuentas -->
+  <section id="view-accounts" class="view hidden">
+    <header class="topbar">
+      <h1>Mis cuentas</h1>
+      <button id="btn-logout" class="btn-icon" title="Salir">⎋</button>
+    </header>
+    <main class="content">
+      <div id="accounts-list" class="cards"></div>
+      <p id="accounts-empty" class="empty hidden">Todavía no tenés cuentas.<br />Creá la primera con el botón +.</p>
+    </main>
+    <button id="btn-new-account" class="fab" title="Nueva cuenta">+</button>
+  </section>
+
+  <!-- Vista: Detalle de cuenta -->
+  <section id="view-detail" class="view hidden">
+    <header class="topbar">
+      <button id="btn-back" class="btn-icon" title="Volver">‹</button>
+      <h1 id="detail-name">Cuenta</h1>
+      <button id="btn-account-menu" class="btn-icon" title="Opciones">⋮</button>
+    </header>
+    <div class="balance-card">
+      <span class="balance-label">Balance</span>
+      <span id="balance-amount" class="balance-amount">$ 0,00</span>
+      <span id="balance-hint" class="balance-hint"></span>
+    </div>
+    <main class="content">
+      <ul id="entries-list" class="entries"></ul>
+      <p id="entries-empty" class="empty hidden">Sin movimientos.<br />Agregá el primero con el botón +.</p>
+    </main>
+    <button id="btn-new-entry" class="fab" title="Nuevo movimiento">+</button>
+  </section>
+
+  <!-- Modal: nuevo/editar movimiento -->
+  <div id="modal-entry" class="modal hidden">
+    <div class="modal-box">
+      <h2 id="entry-modal-title">Nuevo movimiento</h2>
+      <div class="toggle" id="type-toggle">
+        <button type="button" class="toggle-btn active" data-type="gasto">Gasto</button>
+        <button type="button" class="toggle-btn" data-type="pago">Pago devuelto</button>
+      </div>
+      <label class="field">
+        <span>Monto</span>
+        <input id="entry-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00" />
+      </label>
+      <label class="field">
+        <span>Descripción</span>
+        <input id="entry-description" type="text" placeholder="Ej: Super, nafta, le devolví..." />
+      </label>
+      <label class="field">
+        <span>Fecha</span>
+        <input id="entry-date" type="date" />
+      </label>
+      <div class="modal-actions">
+        <button id="btn-delete-entry" class="btn btn-danger hidden">Borrar</button>
+        <button id="btn-cancel-entry" class="btn btn-ghost">Cancelar</button>
+        <button id="btn-save-entry" class="btn btn-primary">Guardar</button>
+      </div>
+      <p id="entry-error" class="error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Modal: nueva cuenta -->
+  <div id="modal-account" class="modal hidden">
+    <div class="modal-box">
+      <h2>Nueva cuenta</h2>
+      <label class="field">
+        <span>Nombre</span>
+        <input id="account-name" type="text" placeholder="Ej: Carmen, Viaje, Casa..." />
+      </label>
+      <div class="modal-actions">
+        <button id="btn-cancel-account" class="btn btn-ghost">Cancelar</button>
+        <button id="btn-save-account" class="btn btn-primary">Crear</button>
+      </div>
+      <p id="account-error" class="error hidden"></p>
+    </div>
+  </div>
+
+  <!-- Modal: opciones de cuenta -->
+  <div id="modal-account-menu" class="modal hidden">
+    <div class="modal-box">
+      <h2>Opciones de la cuenta</h2>
+      <div class="modal-actions column">
+        <button id="btn-delete-account" class="btn btn-danger">Borrar esta cuenta</button>
+        <button id="btn-close-account-menu" class="btn btn-ghost">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
