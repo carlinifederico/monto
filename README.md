@@ -1,63 +1,106 @@
-# 💸 MONTO
+# Monto
 
-App muy simple para llevar la **cuenta corriente** entre dos personas: cargás
-**gastos** (suman) y **pagos devueltos** (restan), y ves el **balance** de cada cuenta.
-Pensada para el celular, funciona desde un link, y guarda todo en la nube (Firebase)
-sincronizado entre tus dispositivos.
+La cuenta clara entre dos personas.
 
-- Varias cuentas/proyectos (ej: *Carmen*, *Viaje*, *Casa*).
-- Login con Google (tus datos quedan protegidos a tu cuenta).
-- Balance en pesos argentinos, en vivo.
+Sirve para llevar lo que le vas debiendo y lo que ya le pagaste a alguien que
+trabaja por hora: cargás las **horas** (la app las multiplica por el valor hora),
+los **gastos** que puso de su bolsillo, y los **pagos** que le hiciste. Arriba de
+todo ves si le debés o si pagaste de más.
+
+**Online:** <https://carlinifederico.github.io/monto/>
+
+Andá al link desde el celular y tocá *Compartir → Agregar a pantalla de inicio*:
+queda como una app, abre a pantalla completa y funciona aunque no haya señal.
 
 ---
 
-## 1. Setup de Firebase (una sola vez)
+## Cómo se usa
 
-La app necesita un proyecto de Firebase gratuito.
+- **Trabajo** — horas × valor hora. El valor hora sale de los ajustes, pero lo
+  podés cambiar en cada carga. Cada movimiento se guarda con el valor que tenía
+  ese día, así que si mañana aumenta, lo viejo no se toca.
+- **Gasto** — un monto suelto que puso ella (el super, los remedios del gato).
+- **Pago** — la plata que le diste. Es lo único que baja el saldo.
 
-1. Entrá a <https://console.firebase.google.com> y **creá un proyecto** (nombre libre, ej. `monto`).
-2. **Authentication** → *Get started* → pestaña *Sign-in method* → habilitá **Google** → *Guardar*.
-3. **Firestore Database** → *Create database* → modo **producción** → elegí una región (ej. `southamerica-east1`).
-4. En Firestore → pestaña **Rules**, pegá el contenido de [`firestore.rules`](./firestore.rules) y *Publicar*.
-5. **Project settings** (⚙️) → *Your apps* → ícono **Web** `</>` → registrá la app. Firebase te muestra un objeto `firebaseConfig`.
-6. Copiá esos valores en [`firebase-config.js`](./firebase-config.js), reemplazando los `REEMPLAZAR_...`.
-7. **Authentication → Settings → Authorized domains**: agregá el dominio donde publiques
-   (para GitHub Pages es `TU-USUARIO.github.io`). `localhost` ya viene habilitado para probar local.
+Todo movimiento lleva descripción y fecha, y la lista se ordena sola por fecha,
+agrupada por mes.
 
-## 2. Probar en local
+## Compartirla con la otra persona
 
-Como usa módulos ES, servilo por HTTP (no abras el `index.html` con doble clic):
+1. *Ajustes → Invitar por mail de Google* → poné su mail.
+2. Pasale el link.
+3. Cuando entre con ese mail, se suma sola a la cuenta y ya puede ver y cargar.
+
+No hace falta tocar nada en la consola de Firebase. Si te arrepentís, en la misma
+pantalla podés cancelar la invitación.
+
+## Lo que hace que no se pierda nada
+
+- **La plata se guarda en centavos enteros.** Nunca en decimales: sumar `0.1 + 0.2`
+  en binario da `0.30000000000000004`, y una cuenta de plata no puede permitirse eso.
+- **Los movimientos no se borran.** Borrar marca el movimiento como borrado: sale
+  de la lista y del saldo, pero sigue estando.
+- **Hay un registro append-only.** Cada carga, edición y borrado escribe un renglón
+  en `log`, que las reglas de Firestore dejan crear y leer pero **nunca** editar ni
+  borrar. Eso es *Ver historial completo*.
+- **Movimiento y registro se escriben juntos**, en un mismo `writeBatch`: o entran
+  los dos o no entra ninguno.
+- **Funciona sin señal.** Firestore guarda todo en el teléfono y sincroniza cuando
+  vuelve la conexión.
+- **Las reglas validan la forma de los datos** (tipos, signos, largos), así que ni
+  un bug del cliente puede escribir basura en la base.
+
+---
+
+## Para desarrollar
+
+Es un sitio estático: HTML, CSS y JS a secas, sin build step ni dependencias.
 
 ```bash
-# con Python
-python -m http.server 8000
-# o con Node
-npx serve .
+python -m http.server 8000    # o: npx serve .
 ```
 
-Abrí <http://localhost:8000> y logueate con Google.
+Y abrir <http://localhost:8000> (no sirve abrir el `index.html` con doble clic:
+usa módulos ES). `localhost` ya está habilitado en Firebase.
 
-## 3. Publicar en GitHub Pages
+| Archivo | Qué es |
+|---|---|
+| `index.html` | Las pantallas |
+| `styles.css` | El diseño (claro y oscuro automáticos) |
+| `app.js` | Toda la lógica |
+| `firebase-config.js` | Claves del proyecto Firebase — públicas por diseño |
+| `firestore.rules` | La seguridad de verdad |
+| `sw.js`, `manifest.webmanifest`, `icon*` | Para que ande como app en el celular |
 
-El sitio es estático (solo HTML/CSS/JS), así que Pages lo sirve tal cual:
+### Backend
 
-1. Subí el repo a GitHub.
-2. *Settings → Pages → Build and deployment → Source: Deploy from a branch*.
-3. Branch: `main`, carpeta `/ (root)` → *Save*.
-4. En un rato queda online en `https://TU-USUARIO.github.io/monto/`.
-5. Volvé al paso 1.7 y agregá ese dominio a los *Authorized domains* de Firebase.
+Firebase, proyecto **`monto-6bf47`**, ya configurado:
 
----
+- Auth con Google habilitado, dominios `localhost` y `carlinifederico.github.io`.
+- Firestore en `southamerica-east1`, modo producción.
+- Reglas publicadas desde `firestore.rules`.
 
-## Cómo funciona
+Si tocás `firestore.rules`, hay que republicarlas en
+*Firebase console → Firestore → Rules*.
 
-- Cada **cuenta** es un documento en `accounts`, con un array `members` (los UID que pueden verla).
-- Cada **movimiento** vive en `accounts/{id}/entries`, con un `amount` **con signo**:
-  gasto = positivo, pago devuelto = negativo. El **balance** es la suma de todos.
-- La seguridad la dan las reglas de Firestore: solo los `members` de una cuenta acceden a ella.
+### Datos
 
-## Compartir con otra persona (a futuro)
+```
+accounts/{id}
+  name, rateCents, currency, memberUids[], invitedEmails[],
+  members{ uid: {name, email, photo} }, createdBy, createdAt
 
-Que la otra persona entre una vez con su Google al link (para generar su UID), y sumá
-su UID al array `members` de la cuenta que quieras compartir (desde la consola de Firestore,
-o con la pantalla de "invitar" que se puede agregar más adelante).
+accounts/{id}/entries/{id}
+  kind: "trabajo" | "gasto" | "pago"
+  amountCents   (+ suma a lo que debés, − lo baja)
+  hours, rateCents        (solo en "trabajo")
+  description, date, createdBy, createdAt, deletedAt
+
+accounts/{id}/log/{id}    append-only
+  action, entryId, snapshot, prev, byUid, byName, at
+```
+
+### Publicar
+
+GitHub Pages sirve la rama `main` desde la raíz. Un `git push` alcanza; en un
+minuto está arriba.

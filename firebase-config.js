@@ -1,19 +1,15 @@
-// Configuración de Firebase.
-// Estos valores son PÚBLICOS por diseño (van en el navegador): la seguridad
-// de los datos la dan las reglas de Firestore (ver firestore.rules), no estas claves.
+// Configuración de Firebase del proyecto "monto" (monto-6bf47).
 //
-// Cómo obtenerlos:
-// 1. Entrá a https://console.firebase.google.com y creá un proyecto.
-// 2. Agregá una app Web (ícono </>). Firebase te muestra un objeto "firebaseConfig".
-// 3. Copiá esos valores acá abajo, reemplazando los "REEMPLAZAR_...".
-//
-// Ver README.md para el paso a paso completo (Auth con Google + Firestore).
+// Estos valores son PÚBLICOS por diseño: viajan al navegador de cualquiera que
+// abra la app. No son un secreto y está bien que estén en un repo público.
+// La seguridad real de los datos la dan las reglas de Firestore (firestore.rules):
+// sin estar logueado y sin ser miembro de una cuenta, no se lee ni se escribe nada.
 
 export const firebaseConfig = {
-  apiKey: "REEMPLAZAR_API_KEY",
-  authDomain: "REEMPLAZAR_PROYECTO.firebaseapp.com",
-  projectId: "REEMPLAZAR_PROYECTO",
-  storageBucket: "REEMPLAZAR_PROYECTO.appspot.com",
-  messagingSenderId: "REEMPLAZAR_SENDER_ID",
-  appId: "REEMPLAZAR_APP_ID"
+  apiKey: "AIzaSyChi7NQ1fBhDBMtWbth00zewc4_L2ABZ0w",
+  authDomain: "monto-6bf47.firebaseapp.com",
+  projectId: "monto-6bf47",
+  storageBucket: "monto-6bf47.firebasestorage.app",
+  messagingSenderId: "494675999281",
+  appId: "1:494675999281:web:8f381520d7172473dcf310"
 };

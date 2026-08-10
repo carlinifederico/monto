@@ -2,115 +2,311 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#111827" />
-  <title>MONTO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="La cuenta clara entre dos personas." />
+  <meta name="theme-color" content="#faf9f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Monto" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Monto</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💸</text></svg>" />
 </head>
 <body>
 
-  <!-- Vista: Login -->
-  <section id="view-login" class="view">
-    <div class="login-box">
-      <div class="logo">💸</div>
-      <h1>MONTO</h1>
-      <p class="subtitle">Tu cuenta de gastos, simple.</p>
-      <button id="btn-login" class="btn btn-google">
-        <span class="g-icon">G</span> Ingresar con Google
-      </button>
-      <p id="login-error" class="error hidden"></p>
-    </div>
-  </section>
+<!-- ============ Cargando ============ -->
+<section id="view-loading" class="view view-center">
+  <div class="spinner" aria-label="Cargando"></div>
+</section>
 
-  <!-- Vista: Lista de cuentas -->
-  <section id="view-accounts" class="view hidden">
-    <header class="topbar">
-      <h1>Mis cuentas</h1>
-      <button id="btn-logout" class="btn-icon" title="Salir">⎋</button>
-    </header>
-    <main class="content">
-      <div id="accounts-list" class="cards"></div>
-      <p id="accounts-empty" class="empty hidden">Todavía no tenés cuentas.<br />Creá la primera con el botón +.</p>
-    </main>
-    <button id="btn-new-account" class="fab" title="Nueva cuenta">+</button>
-  </section>
+<!-- ============ Login ============ -->
+<section id="view-login" class="view view-center" hidden>
+  <div class="login">
+    <div class="mark">m</div>
+    <h1 class="wordmark">Monto</h1>
+    <p class="tagline">La cuenta clara entre dos personas.</p>
+    <button id="btn-login" class="btn btn-solid btn-block">
+      <svg class="gmark" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-2.8-.4-4H24v7.2h12c-.2 2-1.5 5-4.4 7l6.7 5.2C42.2 36.2 45 30.9 45 24.5z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.3l-6.9-5.4c-1.9 1.3-4.4 2.2-7.6 2.2-5.8 0-10.7-3.8-12.5-9.1l-7.1 5.5C8.1 41 15.4 46 24 46z"/><path fill="#FBBC05" d="M11.5 28.4c-.5-1.4-.7-2.9-.7-4.4s.3-3 .7-4.4l-7.1-5.5C2.9 17 2 20.4 2 24s.9 7 2.4 9.9l7.1-5.5z"/><path fill="#EA4335" d="M24 10.7c3.2 0 6 1.1 8.2 3.2l6.1-6.1C34.9 4.2 29.9 2 24 2 15.4 2 8.1 7 4.4 14.1l7.1 5.5c1.8-5.3 6.7-9.1 12.5-9.1z"/></svg>
+      Entrar con Google
+    </button>
+    <p id="login-error" class="alert" hidden></p>
+  </div>
+</section>
 
-  <!-- Vista: Detalle de cuenta -->
-  <section id="view-detail" class="view hidden">
-    <header class="topbar">
-      <button id="btn-back" class="btn-icon" title="Volver">‹</button>
-      <h1 id="detail-name">Cuenta</h1>
-      <button id="btn-account-menu" class="btn-icon" title="Opciones">⋮</button>
-    </header>
-    <div class="balance-card">
-      <span class="balance-label">Balance</span>
-      <span id="balance-amount" class="balance-amount">$ 0,00</span>
-      <span id="balance-hint" class="balance-hint"></span>
-    </div>
-    <main class="content">
-      <ul id="entries-list" class="entries"></ul>
-      <p id="entries-empty" class="empty hidden">Sin movimientos.<br />Agregá el primero con el botón +.</p>
-    </main>
-    <button id="btn-new-entry" class="fab" title="Nuevo movimiento">+</button>
-  </section>
+<!-- ============ Primera cuenta ============ -->
+<section id="view-onboard" class="view" hidden>
+  <header class="bar">
+    <h1 class="bar-title">Empezar</h1>
+    <button id="btn-onboard-logout" class="icon-btn" aria-label="Salir">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h11"/></svg>
+    </button>
+  </header>
+  <div class="pad">
+    <h2 class="lead">¿Con quién llevás la cuenta?</h2>
+    <p class="lead-sub">Podés cambiar todo esto después.</p>
 
-  <!-- Modal: nuevo/editar movimiento -->
-  <div id="modal-entry" class="modal hidden">
-    <div class="modal-box">
-      <h2 id="entry-modal-title">Nuevo movimiento</h2>
-      <div class="toggle" id="type-toggle">
-        <button type="button" class="toggle-btn active" data-type="gasto">Gasto</button>
-        <button type="button" class="toggle-btn" data-type="pago">Pago devuelto</button>
+    <label class="field">
+      <span class="field-label">Nombre de la persona</span>
+      <input id="onboard-name" type="text" autocomplete="off" placeholder="Carmen" maxlength="60" />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Valor de la hora</span>
+      <div class="input-money">
+        <span class="prefix">$</span>
+        <input id="onboard-rate" type="text" inputmode="decimal" placeholder="0" />
       </div>
-      <label class="field">
-        <span>Monto</span>
-        <input id="entry-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0,00" />
-      </label>
-      <label class="field">
-        <span>Descripción</span>
-        <input id="entry-description" type="text" placeholder="Ej: Super, nafta, le devolví..." />
-      </label>
-      <label class="field">
-        <span>Fecha</span>
-        <input id="entry-date" type="date" />
-      </label>
-      <div class="modal-actions">
-        <button id="btn-delete-entry" class="btn btn-danger hidden">Borrar</button>
-        <button id="btn-cancel-entry" class="btn btn-ghost">Cancelar</button>
-        <button id="btn-save-entry" class="btn btn-primary">Guardar</button>
-      </div>
-      <p id="entry-error" class="error hidden"></p>
+      <span class="field-hint">Si no trabaja por hora, dejalo en 0.</span>
+    </label>
+
+    <button id="btn-onboard-create" class="btn btn-solid btn-block">Crear la cuenta</button>
+    <p id="onboard-error" class="alert" hidden></p>
+  </div>
+</section>
+
+<!-- ============ Pantalla principal ============ -->
+<section id="view-main" class="view" hidden>
+  <header class="bar">
+    <button id="btn-switch" class="bar-title-btn" aria-haspopup="dialog">
+      <span id="main-title" class="bar-title">Cuenta</span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <button id="btn-settings" class="icon-btn" aria-label="Ajustes de la cuenta">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <div class="scroll">
+    <div class="balance">
+      <p id="balance-label" class="balance-label">Le debés</p>
+      <p id="balance-amount" class="balance-amount">$0</p>
+      <p id="balance-sub" class="balance-sub"></p>
+    </div>
+
+    <div id="offline-note" class="offline" hidden>Sin conexión — lo que cargues se guarda y sincroniza solo.</div>
+
+    <ul id="entries" class="entries"></ul>
+
+    <p id="entries-empty" class="empty" hidden>
+      Todavía no hay movimientos.<br />Tocá <strong>+</strong> para cargar el primero.
+    </p>
+
+    <div class="scroll-foot">
+      <button id="btn-history" class="btn btn-quiet">Ver historial completo</button>
     </div>
   </div>
 
-  <!-- Modal: nueva cuenta -->
-  <div id="modal-account" class="modal hidden">
-    <div class="modal-box">
-      <h2>Nueva cuenta</h2>
+  <button id="btn-add" class="fab" aria-label="Cargar movimiento">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</section>
+
+<!-- ============ Historial completo ============ -->
+<section id="view-history" class="view" hidden>
+  <header class="bar">
+    <button class="icon-btn" data-back="view-main" aria-label="Volver">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h1 class="bar-title">Historial completo</h1>
+  </header>
+  <div class="scroll">
+    <p class="pad-note">Todo lo que pasó en esta cuenta, incluido lo editado y lo borrado. No se puede modificar.</p>
+    <ul id="log" class="log"></ul>
+    <p id="log-empty" class="empty" hidden>Todavía no pasó nada.</p>
+  </div>
+</section>
+
+<!-- ============ Ajustes de la cuenta ============ -->
+<section id="view-settings" class="view" hidden>
+  <header class="bar">
+    <button class="icon-btn" data-back="view-main" aria-label="Volver">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h1 class="bar-title">Ajustes</h1>
+  </header>
+  <div class="scroll pad">
+    <label class="field">
+      <span class="field-label">Nombre de la cuenta</span>
+      <input id="set-name" type="text" maxlength="60" />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Valor de la hora</span>
+      <div class="input-money">
+        <span class="prefix">$</span>
+        <input id="set-rate" type="text" inputmode="decimal" />
+      </div>
+      <span class="field-hint">Los movimientos ya cargados no cambian: cada uno guarda el valor que tenía ese día.</span>
+    </label>
+
+    <button id="btn-save-settings" class="btn btn-solid btn-block">Guardar</button>
+    <p id="settings-error" class="alert" hidden></p>
+
+    <h2 class="section-title">Quiénes ven esta cuenta</h2>
+    <ul id="members" class="rows"></ul>
+
+    <label class="field">
+      <span class="field-label">Invitar por mail de Google</span>
+      <input id="invite-email" type="email" inputmode="email" autocomplete="off" placeholder="persona@gmail.com" />
+      <span class="field-hint">Cuando entre al link con ese mail, ve la cuenta y puede cargar movimientos.</span>
+    </label>
+    <button id="btn-invite" class="btn btn-outline btn-block">Invitar</button>
+    <p id="invite-error" class="alert" hidden></p>
+
+    <h2 class="section-title">Compartir el link</h2>
+    <div class="link-row">
+      <code id="app-link"></code>
+      <button id="btn-copy-link" class="btn btn-outline btn-sm">Copiar</button>
+    </div>
+
+    <h2 class="section-title">Sesión</h2>
+    <div class="rows">
+      <div class="row">
+        <div class="row-main">
+          <p id="me-name" class="row-title"></p>
+          <p id="me-email" class="row-sub"></p>
+        </div>
+        <button id="btn-logout" class="btn btn-outline btn-sm">Salir</button>
+      </div>
+    </div>
+
+    <div class="danger-zone">
+      <button id="btn-delete-account" class="btn btn-danger btn-block">Borrar esta cuenta</button>
+      <p class="field-hint">Borra la cuenta y todos sus movimientos, para todos. No se puede deshacer.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Hoja: cargar / editar movimiento ============ -->
+<div id="sheet-entry" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+    <div class="sheet-grip"></div>
+    <h2 id="entry-title" class="sheet-title">Nuevo movimiento</h2>
+
+    <div class="segmented" id="kind-picker" role="tablist">
+      <button type="button" class="seg" data-kind="trabajo" role="tab">Trabajo</button>
+      <button type="button" class="seg" data-kind="gasto" role="tab">Gasto</button>
+      <button type="button" class="seg" data-kind="pago" role="tab">Pago</button>
+    </div>
+
+    <p id="kind-hint" class="kind-hint"></p>
+
+    <!-- Trabajo: horas × valor hora -->
+    <div id="fields-trabajo">
+      <div class="two">
+        <label class="field">
+          <span class="field-label">Horas</span>
+          <input id="entry-hours" type="text" inputmode="decimal" placeholder="0" />
+        </label>
+        <label class="field">
+          <span class="field-label">Valor hora</span>
+          <div class="input-money">
+            <span class="prefix">$</span>
+            <input id="entry-rate" type="text" inputmode="decimal" placeholder="0" />
+          </div>
+        </label>
+      </div>
+      <div class="chips" id="hour-chips">
+        <button type="button" class="chip" data-hours="1">1 h</button>
+        <button type="button" class="chip" data-hours="2">2 h</button>
+        <button type="button" class="chip" data-hours="3">3 h</button>
+        <button type="button" class="chip" data-hours="4">4 h</button>
+        <button type="button" class="chip" data-hours="6">6 h</button>
+        <button type="button" class="chip" data-hours="8">8 h</button>
+      </div>
+      <p class="computed"><span class="computed-label">Total</span> <span id="entry-computed">$0</span></p>
+    </div>
+
+    <!-- Gasto / Pago: monto suelto -->
+    <div id="fields-monto" hidden>
       <label class="field">
-        <span>Nombre</span>
-        <input id="account-name" type="text" placeholder="Ej: Carmen, Viaje, Casa..." />
+        <span class="field-label">Monto</span>
+        <div class="input-money input-money-lg">
+          <span class="prefix">$</span>
+          <input id="entry-amount" type="text" inputmode="decimal" placeholder="0" />
+        </div>
       </label>
-      <div class="modal-actions">
-        <button id="btn-cancel-account" class="btn btn-ghost">Cancelar</button>
-        <button id="btn-save-account" class="btn btn-primary">Crear</button>
-      </div>
-      <p id="account-error" class="error hidden"></p>
+    </div>
+
+    <label class="field">
+      <span class="field-label">Descripción <span class="opt">(opcional)</span></span>
+      <input id="entry-desc" type="text" maxlength="200" placeholder="Lunes y martes" />
+    </label>
+
+    <label class="field">
+      <span class="field-label">Fecha</span>
+      <input id="entry-date" type="date" />
+    </label>
+
+    <p id="entry-error" class="alert" hidden></p>
+
+    <div class="sheet-actions">
+      <button id="btn-entry-delete" class="btn btn-danger-quiet" hidden>Borrar</button>
+      <button class="btn btn-quiet" data-close>Cancelar</button>
+      <button id="btn-entry-save" class="btn btn-solid">Guardar</button>
     </div>
   </div>
+</div>
 
-  <!-- Modal: opciones de cuenta -->
-  <div id="modal-account-menu" class="modal hidden">
-    <div class="modal-box">
-      <h2>Opciones de la cuenta</h2>
-      <div class="modal-actions column">
-        <button id="btn-delete-account" class="btn btn-danger">Borrar esta cuenta</button>
-        <button id="btn-close-account-menu" class="btn btn-ghost">Cancelar</button>
+<!-- ============ Hoja: elegir cuenta ============ -->
+<div id="sheet-accounts" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="accounts-title">
+    <div class="sheet-grip"></div>
+    <h2 id="accounts-title" class="sheet-title">Cuentas</h2>
+    <ul id="account-rows" class="rows"></ul>
+    <button id="btn-new-account" class="btn btn-outline btn-block">Nueva cuenta</button>
+  </div>
+</div>
+
+<!-- ============ Hoja: nueva cuenta ============ -->
+<div id="sheet-new-account" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="new-account-title">
+    <div class="sheet-grip"></div>
+    <h2 id="new-account-title" class="sheet-title">Nueva cuenta</h2>
+    <label class="field">
+      <span class="field-label">Nombre de la persona</span>
+      <input id="new-account-name" type="text" maxlength="60" placeholder="Carmen" />
+    </label>
+    <label class="field">
+      <span class="field-label">Valor de la hora</span>
+      <div class="input-money">
+        <span class="prefix">$</span>
+        <input id="new-account-rate" type="text" inputmode="decimal" placeholder="0" />
       </div>
+    </label>
+    <p id="new-account-error" class="alert" hidden></p>
+    <div class="sheet-actions">
+      <button class="btn btn-quiet" data-close>Cancelar</button>
+      <button id="btn-create-account" class="btn btn-solid">Crear</button>
     </div>
   </div>
+</div>
 
-  <script type="module" src="app.js"></script>
+<!-- ============ Hoja: confirmar ============ -->
+<div id="sheet-confirm" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="sheet-grip"></div>
+    <h2 id="confirm-title" class="sheet-title">¿Seguro?</h2>
+    <p id="confirm-text" class="sheet-text"></p>
+    <div class="sheet-actions">
+      <button class="btn btn-quiet" data-close>Cancelar</button>
+      <button id="btn-confirm-ok" class="btn btn-danger">Sí, borrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<!-- Si Firebase no está configurado, app.js avisa acá. -->
+<noscript><p class="alert" style="margin:24px">Monto necesita JavaScript.</p></noscript>
+
+<script type="module" src="app.js"></script>
 </body>
 </html>

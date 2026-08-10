@@ -1,21 +1,151 @@
 rules_version = '2';
+
+// MONTO — reglas de seguridad.
+//
+// Ideas centrales:
+//  - Una cuenta la ven y editan solo los UIDs que están en `memberUids`.
+//  - Alguien invitado por email puede AGREGARSE A SÍ MISMO a `memberUids` (y nada más).
+//  - Los movimientos no se borran: "borrar" es marcar `deletedAt`. El `delete` de
+//    verdad solo lo puede hacer quien creó la cuenta, y solo existe para vaciarla
+//    cuando se borra la cuenta entera.
+//  - `log` es un registro append-only: se crea y se lee, nunca se edita (ni por
+//    quien lo escribió). Se borra únicamente junto con la cuenta.
+//  - Se valida la forma de los datos acá, así ni un bug del cliente puede escribir basura.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Una cuenta solo la ve/edita quien esté en su lista de "members".
+    // ---------- Helpers globales ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myUid() {
+      return request.auth.uid;
+    }
+
+    // Email verificado del token, en minúsculas. '' si no hay o no está verificado.
+    function myEmail() {
+      return signedIn() && request.auth.token.get('email_verified', false) == true
+        ? request.auth.token.get('email', '').lower()
+        : '';
+    }
+
+    function accountData(accountId) {
+      return get(/databases/$(database)/documents/accounts/$(accountId)).data;
+    }
+
+    function isAccountMember(accountId) {
+      return signedIn() && myUid() in accountData(accountId).memberUids;
+    }
+
+    // ---------- Cuentas ----------
+
     match /accounts/{accountId} {
-      allow read, update, delete: if request.auth != null
-        && request.auth.uid in resource.data.members;
 
-      // Al crear, el que crea debe incluirse a sí mismo en members.
-      allow create: if request.auth != null
-        && request.auth.uid in request.resource.data.members;
+      function isMember() {
+        return signedIn() && myUid() in resource.data.memberUids;
+      }
 
-      // Los movimientos heredan el permiso de la cuenta padre.
+      function isInvited() {
+        return myEmail() != '' && myEmail() in resource.data.invitedEmails;
+      }
+
+      // Forma mínima que toda cuenta debe cumplir.
+      function validAccount(d) {
+        return d.name is string && d.name.size() > 0 && d.name.size() <= 60
+          && d.rateCents is int && d.rateCents >= 0
+          && d.memberUids is list && d.memberUids.size() > 0 && d.memberUids.size() <= 10
+          && d.invitedEmails is list && d.invitedEmails.size() <= 10
+          && d.members is map
+          && d.createdBy is string;
+      }
+
+      // Un member edita la cuenta (nombre, valor hora, invitaciones, perfiles).
+      // No puede cambiar quién la creó ni dejarla sin dueños.
+      function validMemberUpdate() {
+        return validAccount(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy;
+      }
+
+      // Un invitado SOLO puede agregarse a sí mismo a memberUids y escribir su
+      // propio perfil en `members`. Cualquier otro cambio queda rechazado.
+      function isClaimingInvite() {
+        return request.resource.data.diff(resource.data)
+                 .affectedKeys().hasOnly(['memberUids', 'members'])
+          && request.resource.data.memberUids == resource.data.memberUids.concat([myUid()])
+          && request.resource.data.members.diff(resource.data.members)
+                 .affectedKeys().hasOnly([myUid()]);
+      }
+
+      allow read: if isMember() || isInvited();
+
+      allow create: if signedIn()
+        && validAccount(request.resource.data)
+        && request.resource.data.memberUids == [myUid()]
+        && request.resource.data.createdBy == myUid();
+
+      allow update: if (isMember() && validMemberUpdate())
+                    || (isInvited() && isClaimingInvite());
+
+      // Solo quien la creó puede borrar la cuenta entera.
+      allow delete: if isMember() && resource.data.createdBy == myUid();
+
+      // ---------- Movimientos ----------
+
       match /entries/{entryId} {
-        allow read, write: if request.auth != null
-          && request.auth.uid in
-             get(/databases/$(database)/documents/accounts/$(accountId)).data.members;
+
+        function validEntry(d) {
+          return d.kind in ['trabajo', 'gasto', 'pago']
+            && d.amountCents is int
+            && d.amountCents != 0
+            && (d.kind == 'pago' ? d.amountCents < 0 : d.amountCents > 0)
+            && d.amountCents > -1000000000 && d.amountCents < 1000000000
+            && d.date is timestamp
+            && d.description is string && d.description.size() <= 200
+            && d.createdBy is string
+            && (d.get('deletedAt', null) == null || d.deletedAt is timestamp)
+            && (d.kind != 'trabajo' || (d.hours is number && d.hours > 0 && d.hours <= 24000));
+        }
+
+        allow read: if isAccountMember(accountId);
+
+        allow create: if isAccountMember(accountId)
+          && validEntry(request.resource.data)
+          && request.resource.data.createdBy == myUid()
+          && request.resource.data.get('deletedAt', null) == null;
+
+        // Editar y "borrar" (poner deletedAt) son el mismo update.
+        // No se puede cambiar quién lo cargó originalmente.
+        allow update: if isAccountMember(accountId)
+          && validEntry(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy;
+
+        // Borrar de verdad un movimiento suelto: nunca. El historial no se pierde.
+        // La única excepción es quien creó la cuenta, y existe solo para que
+        // "borrar la cuenta entera" no deje movimientos huérfanos dando vueltas.
+        // En la app ese es el único camino que llega hasta acá.
+        allow delete: if isAccountMember(accountId)
+          && accountData(accountId).createdBy == myUid();
+      }
+
+      // ---------- Registro de hechos (append-only) ----------
+
+      match /log/{logId} {
+        allow read: if isAccountMember(accountId);
+
+        allow create: if isAccountMember(accountId)
+          && request.resource.data.byUid == myUid()
+          && request.resource.data.action is string
+          && request.resource.data.at is timestamp;
+
+        // Un renglón del registro no se edita jamás, ni el que lo escribió.
+        allow update: if false;
+
+        // Igual que los movimientos: solo se borra al borrar la cuenta entera.
+        allow delete: if isAccountMember(accountId)
+          && accountData(accountId).createdBy == myUid();
       }
     }
   }
